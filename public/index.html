@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Urban Air Quality Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="haze" aria-hidden="true"></div>
+
+  <header class="top">
+    <span class="brand">Urban Air Quality Assistant</span>
+  </header>
+
+  <main class="layout">
+    <aside class="panel">
+      <form id="profile" novalidate>
+        <h2>Your home</h2>
+
+        <label for="city">City</label>
+        <div class="row">
+          <input id="city" name="city" type="text" autocomplete="off" placeholder="e.g. Delhi, India" required>
+          <button type="button" id="locate" class="ghost">Use my location</button>
+        </div>
+
+        <fieldset>
+          <legend>Who lives with you</legend>
+          <label class="check"><input type="checkbox" name="household" value="Children under 5"> Children under 5</label>
+          <label class="check"><input type="checkbox" name="household" value="School-age children"> School-age children</label>
+          <label class="check"><input type="checkbox" name="household" value="Adults over 65"> Adults over 65</label>
+          <label class="check"><input type="checkbox" name="household" value="Asthma or a lung or heart condition"> Asthma, lung or heart condition</label>
+          <label class="check"><input type="checkbox" name="household" value="Pregnancy"> Pregnancy</label>
+        </fieldset>
+
+        <label for="commute">Daily travel</label>
+        <select id="commute" name="commute">
+          <option>Walk or cycle</option>
+          <option>Two-wheeler</option>
+          <option selected>Car</option>
+          <option>Bus, metro or train</option>
+          <option>Mostly at home</option>
+        </select>
+
+        <label for="heating">Home heating</label>
+        <select id="heating" name="heating">
+          <option>Electric or heat pump</option>
+          <option>Gas</option>
+          <option>Wood, coal or biomass</option>
+          <option selected>No heating</option>
+        </select>
+
+        <label for="cooking">Cooking fuel</label>
+        <select id="cooking" name="cooking">
+          <option>Induction or electric</option>
+          <option selected>LPG or gas</option>
+          <option>Wood, dung or coal</option>
+        </select>
+
+        <label for="purifier">Air cleaning at home</label>
+        <select id="purifier" name="purifier">
+          <option selected>None</option>
+          <option>HEPA purifier</option>
+          <option>DIY box-fan filter</option>
+        </select>
+
+        <label for="notes">Anything else? <span class="opt">optional</span></label>
+        <textarea id="notes" name="notes" rows="3" maxlength="240" placeholder="School run at 8:00, I work outdoors, no budget for gadgets…"></textarea>
+
+        <button type="submit" class="primary" id="go">Get today’s plan</button>
+      </form>
+    </aside>
+
+    <section id="results" aria-live="polite">
+      <div class="empty">
+        <h1>See what you’re breathing, then change it.</h1>
+        <p>Enter your city and tell us about your home. You get today’s air reading, the cleanest hours to go out, and a plan that shows what each choice changes.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
