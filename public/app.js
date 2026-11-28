@@ -134,7 +134,7 @@ function renderPlan(data) {
   const p = data.plan;
   const out = [];
   if (data.source === 'fallback')
-    out.push(el('div', { class: 'note' }, data.note || 'Showing built-in guidance. Add an ANTHROPIC_API_KEY on the server for a plan tailored to your answers.'));
+    out.push(el('div', { class: 'note' }, data.note || 'Showing built-in guidance.'));
   out.push(el('h3', {}, p.headline));
   out.push(el('p', { class: 'verdict' }, p.outdoor?.verdict), el('p', { class: 'mask' }, p.outdoor?.mask));
   out.push(el('h3', {}, 'Your day'));

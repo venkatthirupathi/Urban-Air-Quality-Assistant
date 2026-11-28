@@ -1,15 +1,13 @@
 import express from 'express';
+import Anthropic from '@anthropic-ai/sdk';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PORT = process.env.PORT || 3000;
-const KEY = process.env.ANTHROPIC_API_KEY;
 const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const serverFile = fileURLToPath(import.meta.url);
 
 const app = express();
 app.use(express.json({ limit: '50kb' }));
-app.use(express.static(path.join(__dirname, 'public')));
 
 /* ---------- tiny per-IP rate limit for AI endpoints ---------- */
 const hits = new Map();
@@ -47,19 +45,12 @@ async function getJson(url) {
 }
 
 async function claude(system, messages, max_tokens = 2800) {
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-api-key': KEY,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({ model: MODEL, max_tokens, system, messages }),
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!r.ok) throw new Error(`Anthropic ${r.status}: ${await r.text()}`);
-  const d = await r.json();
-  return d.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+  const anthropic = new Anthropic();
+  const response = await anthropic.messages.create(
+    { model: MODEL, max_tokens, system, messages },
+    { timeout: 15_000, maxRetries: 0 },
+  );
+  return response.content.filter((block) => block.type === 'text').map((block) => block.text).join('');
 }
 
 function extractJson(text) {
@@ -282,12 +273,11 @@ app.post('/api/plan', limit, async (req, res) => {
   const { air } = req.body || {};
   if (!validAir(air)) return res.status(400).json({ error: 'Missing air quality data. Load a city first.' });
   const profile = cleanProfile(req.body.profile);
-  if (!KEY) return res.json({ source: 'fallback', plan: fallbackPlan(air, profile) });
   try {
     const text = await claude(SYSTEM_PLAN, [{ role: 'user', content: JSON.stringify(context(air, profile)) }]);
     res.json({ source: 'claude', plan: extractJson(text) });
-  } catch (e) {
-    console.error('plan:', e.message);
+  } catch (error) {
+    console.error('plan:', error.name, error.status ?? '');
     res.json({ source: 'fallback', plan: fallbackPlan(air, profile), note: 'AI is unavailable, so this is built-in guidance.' });
   }
 });
@@ -301,19 +291,22 @@ app.post('/api/chat', limit, async (req, res) => {
     .map((m) => ({ role: m.role, content: clip(m.content, 1000) }));
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user')
     return res.status(400).json({ error: 'Ask a question first.' });
-  if (!KEY)
-    return res.json({ reply: 'Chat needs an ANTHROPIC_API_KEY on the server. Set it and restart to ask follow-up questions.' });
   try {
     const profile = cleanProfile(req.body.profile);
     const system = `${SYSTEM_CHAT}\n\nCurrent context:\n${JSON.stringify(context(air, profile))}`;
     res.json({ reply: (await claude(system, msgs, 600)).trim() });
-  } catch (e) {
-    console.error('chat:', e.message);
+  } catch (error) {
+    console.error('chat:', error.name, error.status ?? '');
     res.status(502).json({ error: 'The assistant is unavailable. Try again in a moment.' });
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Urban Air Quality Assistant on http://localhost:${PORT}`);
-  if (!KEY) console.log('No ANTHROPIC_API_KEY set: running with built-in fallback guidance.');
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === serverFile) {
+  const port = process.env.PORT || 3000;
+  app.use(express.static(path.join(path.dirname(serverFile), 'public')));
+  app.listen(port, () => {
+    console.log(`Urban Air Quality Assistant on http://localhost:${port}`);
+  });
+}
+
+export default app;
